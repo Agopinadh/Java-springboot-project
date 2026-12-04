@@ -55,5 +55,4 @@ jobs:
               --name frontend \
               --restart always \
               -p 8501:8501 \
-              -e API_URL="http://${{ secrets.BACKEND_PRIVATE_IP }}:8084" \
               778436624094.dkr.ecr.us-east-1.amazonaws.com/frontend:${{ github.sha }}
