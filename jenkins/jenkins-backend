@@ -4,14 +4,17 @@ pipeline {
   environment {
     AWS_REGION     = 'us-east-1'
     AWS_ACCOUNT_ID = '778436624094'
+
     ECR_REPO       = 'backend'
     IMAGE_TAG      = "${BUILD_NUMBER}"
     IMAGE_URI      = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${IMAGE_TAG}"
+
     CONTAINER_NAME = 'backend'
     CONTAINER_PORT = '8084'
   }
 
   stages {
+
     stage('Clean Workspace') {
       steps {
         cleanWs()
@@ -28,9 +31,9 @@ pipeline {
     stage('Login To ECR') {
       steps {
         sh '''
-          aws ecr get-login-password --region "$AWS_REGION" |
+          aws ecr get-login-password --region "${AWS_REGION}" | \
             docker login --username AWS --password-stdin \
-              "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
+              "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
         '''
       }
     }
@@ -39,8 +42,8 @@ pipeline {
       steps {
         dir('backend') {
           sh '''
-            docker build -t "$ECR_REPO:$IMAGE_TAG" .
-            docker tag "$ECR_REPO:$IMAGE_TAG" "$IMAGE_URI"
+            docker build -t "${ECR_REPO}:${IMAGE_TAG}" .
+            docker tag "${ECR_REPO}:${IMAGE_TAG}" "${IMAGE_URI}"
           '''
         }
       }
@@ -48,25 +51,27 @@ pipeline {
 
     stage('Push Image') {
       steps {
-        sh 'docker push "$IMAGE_URI"'
+        sh 'docker push "${IMAGE_URI}"'
       }
     }
 
     stage('Deploy') {
       steps {
         sh '''
-          docker stop "$CONTAINER_NAME" || true
-          docker rm "$CONTAINER_NAME" || true
-          docker pull "$IMAGE_URI"
+          docker stop "${CONTAINER_NAME}" || true
+          docker rm "${CONTAINER_NAME}" || true
+
+          docker pull "${IMAGE_URI}"
+
           docker run -d \
-            --name "$CONTAINER_NAME" \
+            --name "${CONTAINER_NAME}" \
             --restart always \
-            -p "$CONTAINER_PORT:$CONTAINER_PORT" \
-            -e MYSQL_HOST='YOUR_RDS_ENDPOINT' \
+            -p 8084:8084 \
+            -e MYSQL_HOST="${MYSQL_HOST}" \
             -e MYSQL_PORT=3306 \
-            -e MYSQL_USERNAME='YOUR_DB_USERNAME' \
-            -e MYSQL_PASSWORD="$MYSQL_PASSWORD" \
-            "$IMAGE_URI"
+            -e MYSQL_USERNAME=admin \
+            -e MYSQL_PASSWORD=Cloud123 \
+            "${IMAGE_URI}"
         '''
       }
     }
